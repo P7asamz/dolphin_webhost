@@ -48,6 +48,7 @@
 </head>
 <body class="text-zinc-400 min-h-screen p-4 md:p-8 select-none">
 
+    <!-- ================= [ 1. หน้าจอเกมโง่ๆ บังหน้า ] ================= -->
     <div id="fake-game-screen" class="fixed inset-0 bg-black z-40 flex flex-col items-center justify-center p-6 text-center touch-none">
         <div class="max-w-md w-full border-4 border-dashed border-zinc-800 p-8 rounded-sm bg-black">
             
@@ -57,25 +58,29 @@
             
             <p class="text-zinc-600 font-mono text-xs mb-8">TAP THE DOLPHIN TO EARN POINT</p>
             
+            <!-- ปุ่มกดเล่นเกมโง่ๆ -->
             <div onclick="playFakeGame()" class="w-32 h-32 my-6 mx-auto bg-zinc-900 border-4 border-zinc-700 hover:border-zinc-500 rounded-full flex items-center justify-center text-4xl cursor-pointer active:scale-95 transition-all">
                 🐬
             </div>
 
+            <!-- จุดซ่อนเร้นความลับ: แตะ/คลิกที่กรอบ SCORE ตรงนี้ 7 ครั้ง -->
             <div onclick="clickSecretScore()" class="font-pixel text-[12px] text-zinc-400 mt-6 py-2 cursor-default bg-zinc-950/40 rounded border border-zinc-900 max-w-[200px] mx-auto active:bg-zinc-900/20">
                 SCORE: <span id="game-score" class="text-zinc-200 pointer-events-none">0</span>
             </div>
 
             <p class="text-[10px] text-zinc-700 font-mono mt-8 pointer-events-none">
-                ระบบเซิร์ฟเวอร์มินิเกม v1.0.6<br>
+                ระบบเซิร์ฟเวอร์มินิเกม v1.0.7<br>
                 (คะแนนจะถูกบันทึกลงสู่อุปกรณ์ของคุณโดยอัตโนมัติ)
             </p>
         </div>
     </div>
 
 
+    <!-- ================= [ 2. หน้าจอมอนิเตอร์จริง (ซ่อนไว้ก่อน) ] ================= -->
     <div id="real-monitor-content" class="hidden">
         
         <header class="relative text-center mb-6 max-w-5xl mx-auto border-4 border-dashed border-zinc-800 p-6 rounded-sm bg-black">
+            <!-- ปุ่มเปิด/ปิดเมนูตั้งค่า ซ่อนไว้มุมขวาบน -->
             <button onclick="toggleSettingPanel()" class="absolute top-3 right-3 font-pixel text-[10px] bg-zinc-900 border border-zinc-700 hover:bg-zinc-800 text-zinc-300 px-2 py-1.5 rounded cursor-pointer transition-colors">
                 ⚙️ SETTING
             </button>
@@ -117,8 +122,9 @@
         </footer>
     </div>
 
+    <!-- ================= [ 3. สคริปต์ควบคุมระบบทั้งหมด ] ================= -->
     <script>
-        // --- 🎮 ระบบความปลอดภัยล็อก 2 ชั้น (กด 7 ครั้ง + รหัสผ่าน Chandelier) 🎮 ---
+        // --- 🎮 ระบบความปลอดภัยล็อก 2 ชั้น + ระบบจำอุปกรณ์อัตโนมัติ 🎮 ---
         let fakeScore = 0;
         let secretClickCount = 0;
         let lastClickTime = 0;
@@ -131,42 +137,47 @@
         // ฟังก์ชันตรวจจับเมื่อคลิกแถบ SCORE
         function clickSecretScore() {
             const currentTime = new Date().getTime();
-            
-            // ถ้าระยะห่างการกดแต่ละครั้งห่างกันเกิน 2.5 วินาที จะทำการรีเซ็ตตัวนับใหม่ (กันคนมั่วแล้วผ่าน)
             if (currentTime - lastClickTime > 2500) {
                 secretClickCount = 0;
             }
-            
             lastClickTime = currentTime;
             secretClickCount++;
 
-            // เมื่อกดครบ 7 ครั้งตามที่พี่สั่งไว้
             if (secretClickCount >= 7) {
-                secretClickCount = 0; // รีเซ็ตตัวนับในระบบ
+                secretClickCount = 0; 
                 
-                // เรียกกล่องป้อนรหัสผ่านขึ้นมาถามซ้ำ
-                const passwordInput = prompt("ENTER SECURITY SECURITY CODE TO ACCESS SYSTEM:");
+                const passwordInput = prompt("ENTER SECURITY CODE TO ACCESS SYSTEM:");
                 
                 if (passwordInput === "Chandelier") {
-                    unlockRealMonitor(); // รหัสถูก -> ปลดล็อกเข้าหน้าเว็บจริง
+                    // บันทึกสถานะว่าเครื่องนี้ผ่านแล้วลงในเครื่องถาวร (Local Storage)
+                    localStorage.setItem('dolphin_authorized_access', 'true');
+                    unlockRealMonitor(); 
                 } else if (passwordInput !== null) {
-                    alert("❌ ACCESS DENIED: INVALID CODE"); // รหัสผิด -> เด้งเตือนแบบเนียนๆ
+                    alert("❌ ACCESS DENIED: INVALID CODE");
                 }
             }
         }
 
-        // ฟังก์ชันเปลี่ยนหน้าจอจากเกมปลอมเข้าสู่หน้าจอมอนิเตอร์จริง
+        // ฟังก์ชันสลับหน้าเว็บเข้าสู่มอนิเตอร์จริง
         function unlockRealMonitor() {
-            document.getElementById('fake-game-screen').remove(); // ทำลายหน้าจอเกมหลอกทิ้งออกจากหน่วยความจำ
-            document.getElementById('real-monitor-content').classList.remove('hidden'); // แสดงเนื้อหาจริง
+            const fakeScreen = document.getElementById('fake-game-screen');
+            if (fakeScreen) fakeScreen.remove(); 
+            document.getElementById('real-monitor-content').classList.remove('hidden'); 
             
-            // เปิดระบบดึงข้อมูล Real-time ทันที
             scanAndRefreshDashboard();
             setInterval(scanAndRefreshDashboard, 5000);
         }
 
+        // เช็คสถานะตั้งแต่เริ่มโหลดเว็บ: ถ้าเครื่องนี้เคยผ่านรหัสแล้ว ให้ปลดล็อกทันที!
+        window.addEventListener('DOMContentLoaded', () => {
+            const isAuthorized = localStorage.getItem('dolphin_authorized_access');
+            if (isAuthorized === 'true') {
+                unlockRealMonitor();
+            }
+        });
 
-        // --- 📊 ระบบเชื่อมต่อระบบดึงภาพจากเซิร์ฟเวอร์ SUPABASE STORAGE ---
+
+        // --- 📊 ระบบมอนิเตอร์ดึงข้อมูลหลังบ้านจาก SUPABASE STORAGE ---
         const SUPABASE_PROJECT_URL = "https://vfkxiqliqoesiaajdbph.supabase.co"; 
         const BUCKET_NAME = "bot-screens";
         const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZma3hpcWxpcW9lc2lhYWpkYnBoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE1MjIyMzMsImV4cCI6MjA5NzA5ODIzM30.gkDRkpE7vvW5B6zjHTel90xdHopj-7RVNg7WWZZ-rmM"; 
@@ -277,6 +288,9 @@
         });
 
         async function scanAndRefreshDashboard() {
+            // ป้องกันการแอบรันโหลดข้อมูล ถ้าหากเครื่องนั้นยังไม่ได้รับอนุญาตปลดล็อก
+            if (localStorage.getItem('dolphin_authorized_access') !== 'true') return;
+
             try {
                 const response = await fetch(API_LIST_URL, {
                     method: 'POST',
