@@ -69,7 +69,7 @@
             </div>
 
             <p class="text-[10px] text-zinc-700 font-mono mt-8 pointer-events-none">
-                ระบบเซิร์ฟเวอร์มินิเกม v1.0.7<br>
+                ระบบเซิร์ฟเวอร์มินิเกม v1.0.8<br>
                 (คะแนนจะถูกบันทึกลงสู่อุปกรณ์ของคุณโดยอัตโนมัติ)
             </p>
         </div>
@@ -93,14 +93,15 @@
                 <div class="flex bg-zinc-950 p-1 rounded border border-zinc-800 gap-1">
                     <button onclick="changeGrid(1)" id="btn-cols-1" class="font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-900 text-zinc-500">1</button>
                     <button onclick="changeGrid(2)" id="btn-cols-2" class="font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-900 text-zinc-500">2</button>
-                    <button onclick="changeGrid(3)" id="btn-cols-3" class="font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-700 text-zinc-100">3</button>
+                    <button onclick="changeGrid(3)" id="btn-cols-3" class="font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-900 text-zinc-500">3</button>
                     <button onclick="changeGrid(4)" id="btn-cols-4" class="font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-900 text-zinc-500">4</button>
                     <button onclick="changeGrid(5)" id="btn-cols-5" class="font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-900 text-zinc-500">5</button>
                 </div>
             </div>
         </header>
         
-        <main id="bot-grid" class="grid grid-cols-1 gap-6 max-w-7xl mx-auto">
+        <!-- แก้คลาสจุดนี้: ถอดตัวคั่น md: ออกเพื่อให้การคุมคอลัมน์ให้อิสระทุกขนาดหน้าจอ -->
+        <main id="bot-grid" class="grid gap-6 max-w-7xl mx-auto">
             <div id="loading-text" class="col-span-full text-center font-pixel text-xs text-zinc-700 p-10 animate-bounce">SCANNING LIVE BOTS IN STORAGE...</div>
         </main>
 
@@ -124,7 +125,7 @@
 
     <!-- ================= [ 3. สคริปต์ควบคุมระบบทั้งหมด ] ================= -->
     <script>
-        // --- 🎮 ระบบความปลอดภัยล็อก 2 ชั้น + ระบบจำอุปกรณ์อัตโนมัติ 🎮 ---
+        // --- 🎮 ระบบความปลอดภัยล็อก 2 ชั้น + จำอุปกรณ์ถาวร 🎮 ---
         let fakeScore = 0;
         let secretClickCount = 0;
         let lastClickTime = 0;
@@ -134,7 +135,6 @@
             document.getElementById('game-score').innerText = fakeScore;
         }
 
-        // ฟังก์ชันตรวจจับเมื่อคลิกแถบ SCORE
         function clickSecretScore() {
             const currentTime = new Date().getTime();
             if (currentTime - lastClickTime > 2500) {
@@ -149,7 +149,6 @@
                 const passwordInput = prompt("ENTER SECURITY CODE TO ACCESS SYSTEM:");
                 
                 if (passwordInput === "Chandelier") {
-                    // บันทึกสถานะว่าเครื่องนี้ผ่านแล้วลงในเครื่องถาวร (Local Storage)
                     localStorage.setItem('dolphin_authorized_access', 'true');
                     unlockRealMonitor(); 
                 } else if (passwordInput !== null) {
@@ -158,7 +157,6 @@
             }
         }
 
-        // ฟังก์ชันสลับหน้าเว็บเข้าสู่มอนิเตอร์จริง
         function unlockRealMonitor() {
             const fakeScreen = document.getElementById('fake-game-screen');
             if (fakeScreen) fakeScreen.remove(); 
@@ -168,7 +166,7 @@
             setInterval(scanAndRefreshDashboard, 5000);
         }
 
-        // เช็คสถานะตั้งแต่เริ่มโหลดเว็บ: ถ้าเครื่องนี้เคยผ่านรหัสแล้ว ให้ปลดล็อกทันที!
+        // ตรวจสอบเครื่องผู้ใช้งานตั้งแต่เริ่มต้นโหลดเว็บ
         window.addEventListener('DOMContentLoaded', () => {
             const isAuthorized = localStorage.getItem('dolphin_authorized_access');
             if (isAuthorized === 'true') {
@@ -177,7 +175,7 @@
         });
 
 
-        // --- 📊 ระบบมอนิเตอร์ดึงข้อมูลหลังบ้านจาก SUPABASE STORAGE ---
+        // --- 📊 ระบบมอนิเตอร์ดึงข้อมูลจาก SUPABASE STORAGE ---
         const SUPABASE_PROJECT_URL = "https://vfkxiqliqoesiaajdbph.supabase.co"; 
         const BUCKET_NAME = "bot-screens";
         const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZma3hpcWxpcW9lc2lhYWpkYnBoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE1MjIyMzMsImV4cCI6MjA5NzA5ODIzM30.gkDRkpE7vvW5B6zjHTel90xdHopj-7RVNg7WWZZ-rmM"; 
@@ -199,10 +197,17 @@
             settingPanel.classList.toggle('hidden');
         }
 
+        // แก้ไขฟังก์ชันควบคุม Grid: บังคับคอลัมน์ตรงๆ ไม่ขึ้นกับเบราว์เซอร์สเกล
         function changeGrid(cols) {
             localStorage.setItem('dolphin_grid_cols', cols);
-            botGrid.classList.remove('md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3', 'md:grid-cols-4', 'md:grid-cols-5');
-            botGrid.classList.add(`md:grid-cols-${cols}`);
+            
+            // ล้างคลาสกริดคอลัมน์เก่าออกทั้งหมด
+            botGrid.className = "grid gap-6 max-w-7xl mx-auto";
+            
+            // ใส่คลาสกริดใหม่โดยไม่มีตัวคั่นขนาดจอ (เช่น md:) เพื่อให้ล็อกจอบังคับ 2 คอลัมน์ทันที
+            botGrid.classList.add(`grid-cols-${cols}`);
+            
+            // สลับปุ่มสถานะสีไฮไลท์
             for (let i = 1; i <= 5; i++) {
                 const btn = document.getElementById(`btn-cols-${i}`);
                 if (btn) {
@@ -288,7 +293,6 @@
         });
 
         async function scanAndRefreshDashboard() {
-            // ป้องกันการแอบรันโหลดข้อมูล ถ้าหากเครื่องนั้นยังไม่ได้รับอนุญาตปลดล็อก
             if (localStorage.getItem('dolphin_authorized_access') !== 'true') return;
 
             try {
@@ -364,8 +368,9 @@
                     modalImg.src = `${PUBLIC_IMG_URL}/${currentOpenBotId}.jpg?t=${cacheBuster}`;
                 }
 
+                // ตรงนี้เปลี่ยนค่าเริ่มต้นเป็นเลข 2 (หากผู้ใช้ไม่เคยเซฟค่าคอลัมน์ไว้ในเครื่อง มันจะรัน 2 คอลัมน์ให้ทันทีที่สเกล 100%)
                 const savedCols = localStorage.getItem('dolphin_grid_cols');
-                changeGrid(savedCols ? parseInt(savedCols) : 3);
+                changeGrid(savedCols ? parseInt(savedCols) : 2);
 
                 const now = new Date();
                 document.getElementById('sync-time').innerText = now.toTimeString().split(' ')[0];
