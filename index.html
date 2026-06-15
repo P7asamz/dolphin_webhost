@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🐬 DOLPHIN MONITORING 🐬</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    
+    <style>
+        .font-pixel { font-family: 'Press Start 2P', cursive; }
+        body { font-family: 'Chakra Petch', sans-serif; background-color: #000000; }
+        .pixel-border { border: 4px solid #334155; box-shadow: 0 0 10px rgba(51, 65, 85, 0.1); }
+        .text-glow { text-shadow: 0 0 6px rgba(255, 255, 255, 0.15); }
+        .sortable-ghost { opacity: 0.2; transform: scale(0.95); }
+        .sortable-chosen { cursor: grabbing !important; }
+        
+        .img-container {
+            position: relative;
+            width: 100%;
+            padding-top: 56.25%; /* ล็อกจอ 16:9 */
+            background-color: #000000;
+        }
+        .bot-img {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            object-fit: contain;
+        }
+
+        .zoom-frame {
+            overflow: hidden;
+            cursor: zoom-in;
+            position: relative;
+        }
+        
+        #modal-img {
+            transition: transform 0.1s ease-out;
+            transform-origin: center center;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+    </style>
+</head>
+<body class="text-zinc-400 min-h-screen p-4 md:p-8 select-none">
+
+    <div id="fake-game-screen" class="fixed inset-0 bg-black z-40 flex flex-col items-center justify-center p-6 text-center touch-none">
+        <div class="max-w-md w-full border-4 border-dashed border-zinc-800 p-8 rounded-sm bg-black">
+            
+            <h1 class="font-pixel text-zinc-300 text-sm md:text-md mb-6 text-glow tracking-wider">
+                🐬 DOLPHIN GAME 🐬
+            </h1>
+            
+            <p class="text-zinc-600 font-mono text-xs mb-8">TAP THE DOLPHIN TO EARN POINT</p>
+            
+            <div onclick="playFakeGame()" class="w-32 h-32 my-6 mx-auto bg-zinc-900 border-4 border-zinc-700 hover:border-zinc-500 rounded-full flex items-center justify-center text-4xl cursor-pointer active:scale-95 transition-all">
+                🐬
+            </div>
+
+            <div onclick="clickSecretScore()" class="font-pixel text-[12px] text-zinc-400 mt-6 py-2 cursor-default bg-zinc-950/40 rounded border border-zinc-900 max-w-[200px] mx-auto active:bg-zinc-900/20">
+                SCORE: <span id="game-score" class="text-zinc-200 pointer-events-none">0</span>
+            </div>
+
+            <p class="text-[10px] text-zinc-700 font-mono mt-8 pointer-events-none">
+                ระบบเซิร์ฟเวอร์มินิเกม v1.0.6<br>
+                (คะแนนจะถูกบันทึกลงสู่อุปกรณ์ของคุณโดยอัตโนมัติ)
+            </p>
+        </div>
+    </div>
+
+
+    <div id="real-monitor-content" class="hidden">
+        
+        <header class="relative text-center mb-6 max-w-5xl mx-auto border-4 border-dashed border-zinc-800 p-6 rounded-sm bg-black">
+            <button onclick="toggleSettingPanel()" class="absolute top-3 right-3 font-pixel text-[10px] bg-zinc-900 border border-zinc-700 hover:bg-zinc-800 text-zinc-300 px-2 py-1.5 rounded cursor-pointer transition-colors">
+                ⚙️ SETTING
+            </button>
+
+            <h1 class="font-pixel text-zinc-200 text-lg md:text-2xl mb-3 animate-pulse text-glow">🐬 DOLPHIN MONITORING 🐬</h1>
+            <p class="text-xs font-pixel tracking-widest text-zinc-600 mb-2">DYNAMIC AUTO-DETECT MONITOR SYSTEM</p>
+            
+            <div id="setting-panel" class="hidden mt-4 flex flex-col items-center justify-center gap-3 border-t border-zinc-900 pt-4">
+                <span class="font-pixel text-[10px] text-zinc-500">COLUMNS SIZE:</span>
+                <div class="flex bg-zinc-950 p-1 rounded border border-zinc-800 gap-1">
+                    <button onclick="changeGrid(1)" id="btn-cols-1" class="font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-900 text-zinc-500">1</button>
+                    <button onclick="changeGrid(2)" id="btn-cols-2" class="font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-900 text-zinc-500">2</button>
+                    <button onclick="changeGrid(3)" id="btn-cols-3" class="font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-700 text-zinc-100">3</button>
+                    <button onclick="changeGrid(4)" id="btn-cols-4" class="font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-900 text-zinc-500">4</button>
+                    <button onclick="changeGrid(5)" id="btn-cols-5" class="font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-900 text-zinc-500">5</button>
+                </div>
+            </div>
+        </header>
+        
+        <main id="bot-grid" class="grid grid-cols-1 gap-6 max-w-7xl mx-auto">
+            <div id="loading-text" class="col-span-full text-center font-pixel text-xs text-zinc-700 p-10 animate-bounce">SCANNING LIVE BOTS IN STORAGE...</div>
+        </main>
+
+        <div id="image-modal" onclick="closePopup()" class="fixed inset-0 bg-black/98 z-50 flex flex-col items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-200 cursor-zoom-out">
+            <div class="relative max-w-6xl w-full flex flex-col gap-2 bg-black p-3 border-2 border-zinc-700 rounded-sm" onclick="event.stopPropagation()">
+                <div class="flex justify-between items-center border-b border-zinc-800 pb-2 relative z-10">
+                    <span id="modal-title" class="font-pixel text-[12px] text-zinc-300 text-glow">▶ BOT SCREEN VIEW</span>
+                    <button onclick="closePopup()" class="font-pixel text-xs text-zinc-400 bg-zinc-900 px-3 py-1 rounded border border-zinc-700 hover:bg-zinc-800 hover:text-white cursor-pointer">CLOSE [X]</button>
+                </div>
+                <div id="modal-zoom-frame" class="w-full bg-black rounded-sm aspect-video zoom-frame">
+                    <img id="modal-img" src="" class="bot-img" alt="LIVE PREVIEW...">
+                </div>
+                <p class="text-center text-zinc-600 text-[10px] font-mono mt-1 pointer-events-none">ชี้ที่รูปเพื่อขยาย (Move mouse to zoom x2)</p>
+            </div>
+        </div>
+
+        <footer class="text-center mt-12 text-zinc-700 text-xs font-mono border-t border-zinc-900 pt-4">
+            SYSTEM LIVE REFRESH: <span id="sync-time" class="text-zinc-500">00:00:00</span>
+        </footer>
+    </div>
+
+    <script>
+        // --- 🎮 ระบบความปลอดภัยล็อก 2 ชั้น (กด 7 ครั้ง + รหัสผ่าน Chandelier) 🎮 ---
+        let fakeScore = 0;
+        let secretClickCount = 0;
+        let lastClickTime = 0;
+
+        function playFakeGame() {
+            fakeScore++;
+            document.getElementById('game-score').innerText = fakeScore;
+        }
+
+        // ฟังก์ชันตรวจจับเมื่อคลิกแถบ SCORE
+        function clickSecretScore() {
+            const currentTime = new Date().getTime();
+            
+            // ถ้าระยะห่างการกดแต่ละครั้งห่างกันเกิน 2.5 วินาที จะทำการรีเซ็ตตัวนับใหม่ (กันคนมั่วแล้วผ่าน)
+            if (currentTime - lastClickTime > 2500) {
+                secretClickCount = 0;
+            }
+            
+            lastClickTime = currentTime;
+            secretClickCount++;
+
+            // เมื่อกดครบ 7 ครั้งตามที่พี่สั่งไว้
+            if (secretClickCount >= 7) {
+                secretClickCount = 0; // รีเซ็ตตัวนับในระบบ
+                
+                // เรียกกล่องป้อนรหัสผ่านขึ้นมาถามซ้ำ
+                const passwordInput = prompt("ENTER SECURITY SECURITY CODE TO ACCESS SYSTEM:");
+                
+                if (passwordInput === "Chandelier") {
+                    unlockRealMonitor(); // รหัสถูก -> ปลดล็อกเข้าหน้าเว็บจริง
+                } else if (passwordInput !== null) {
+                    alert("❌ ACCESS DENIED: INVALID CODE"); // รหัสผิด -> เด้งเตือนแบบเนียนๆ
+                }
+            }
+        }
+
+        // ฟังก์ชันเปลี่ยนหน้าจอจากเกมปลอมเข้าสู่หน้าจอมอนิเตอร์จริง
+        function unlockRealMonitor() {
+            document.getElementById('fake-game-screen').remove(); // ทำลายหน้าจอเกมหลอกทิ้งออกจากหน่วยความจำ
+            document.getElementById('real-monitor-content').classList.remove('hidden'); // แสดงเนื้อหาจริง
+            
+            // เปิดระบบดึงข้อมูล Real-time ทันที
+            scanAndRefreshDashboard();
+            setInterval(scanAndRefreshDashboard, 5000);
+        }
+
+
+        // --- 📊 ระบบเชื่อมต่อระบบดึงภาพจากเซิร์ฟเวอร์ SUPABASE STORAGE ---
+        const SUPABASE_PROJECT_URL = "https://vfkxiqliqoesiaajdbph.supabase.co"; 
+        const BUCKET_NAME = "bot-screens";
+        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZma3hpcWxpcW9lc2lhYWpkYnBoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE1MjIyMzMsImV4cCI6MjA5NzA5ODIzM30.gkDRkpE7vvW5B6zjHTel90xdHopj-7RVNg7WWZZ-rmM"; 
+
+        const API_LIST_URL = `${SUPABASE_PROJECT_URL}/storage/v1/object/list/${BUCKET_NAME}`;
+        const API_DELETE_URL = `${SUPABASE_PROJECT_URL}/storage/v1/object/${BUCKET_NAME}`;
+        const PUBLIC_IMG_URL = `${SUPABASE_PROJECT_URL}/storage/v1/object/public/${BUCKET_NAME}`;
+
+        const botGrid = document.getElementById('bot-grid');
+        const imageModal = document.getElementById('image-modal');
+        const modalZoomFrame = document.getElementById('modal-zoom-frame');
+        const modalImg = document.getElementById('modal-img');
+        const modalTitle = document.getElementById('modal-title');
+        const settingPanel = document.getElementById('setting-panel');
+        
+        let currentOpenBotId = null; 
+
+        function toggleSettingPanel() {
+            settingPanel.classList.toggle('hidden');
+        }
+
+        function changeGrid(cols) {
+            localStorage.setItem('dolphin_grid_cols', cols);
+            botGrid.classList.remove('md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3', 'md:grid-cols-4', 'md:grid-cols-5');
+            botGrid.classList.add(`md:grid-cols-${cols}`);
+            for (let i = 1; i <= 5; i++) {
+                const btn = document.getElementById(`btn-cols-${i}`);
+                if (btn) {
+                    btn.className = (i === cols) 
+                        ? "font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-700 text-zinc-100 shadow-[0_0_8px_rgba(255,255,255,0.05)]"
+                        : "font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-black border border-zinc-800 text-zinc-500";
+                }
+            }
+        }
+
+        function saveBotOrder() {
+            const currentOrder = [];
+            document.querySelectorAll('.bot-card').forEach(card => {
+                currentOrder.push(card.id.replace('card-', ''));
+            });
+            localStorage.setItem('dolphin_bot_order_dynamic', JSON.stringify(currentOrder));
+        }
+
+        async function dismissBot(botId) {
+            if (!confirm(`ต้องการลบไฟล์ภาพของบอทเครื่อง [ ${botId.toUpperCase()} ] ออกจากเซิร์ฟเวอร์ใช่ไหมครับพี่?`)) {
+                return;
+            }
+            try {
+                const response = await fetch(API_DELETE_URL, {
+                    method: 'DELETE',
+                    headers: { 
+                        'apikey': SUPABASE_KEY,
+                        'Authorization': `Bearer ${SUPABASE_KEY}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ prefixes: [`${botId}.jpg`] })
+                });
+
+                if (response.ok) {
+                    const card = document.getElementById(`card-${botId}`);
+                    if (card) card.remove();
+                    if (currentOpenBotId === botId) closePopup();
+                    if (document.querySelectorAll('.bot-card').length === 0) {
+                        botGrid.innerHTML = `<div id="loading-text" class="col-span-full text-center font-pixel text-xs text-zinc-600 p-6">⚠️ NO BOT FILES DISPLAYING</div>`;
+                    }
+                } else {
+                    const errData = await response.json();
+                    alert(`❌ ลบไม่สำเร็จ: ${errData.message}`);
+                }
+            } catch (error) {
+                alert(`❌ เกิดข้อผิดพลาด: ${error.message}`);
+            }
+        }
+
+        function openPopup(botId) {
+            currentOpenBotId = botId;
+            modalTitle.innerText = `▶ PREVIEW: ${botId.toUpperCase()}`;
+            const activeImg = document.getElementById(`img-${botId}`);
+            if (activeImg) modalImg.src = activeImg.src;
+            modalImg.style.transform = "scale(1)"; 
+            imageModal.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        function closePopup() {
+            currentOpenBotId = null;
+            imageModal.classList.add('opacity-0', 'pointer-events-none');
+        }
+
+        modalZoomFrame.addEventListener('mousemove', function(e) {
+            const { width, height, left, top } = this.getBoundingClientRect();
+            const xPercent = ((e.clientX - left) / width) * 100;
+            const yPercent = ((e.clientY - top) / height) * 100;
+            modalImg.style.transformOrigin = `${xPercent}% ${yPercent}%`;
+            modalImg.style.transform = "scale(2)"; 
+        });
+
+        modalZoomFrame.addEventListener('mouseleave', function() {
+            modalImg.style.transform = "scale(1)";
+        });
+
+        new Sortable(botGrid, { 
+            animation: 250, 
+            ghostClass: 'sortable-ghost', 
+            forceFallback: true,
+            filter: '.btn-dismiss, .img-clickable',
+            preventOnFilter: false, 
+            onEnd: function () { saveBotOrder(); }
+        });
+
+        async function scanAndRefreshDashboard() {
+            try {
+                const response = await fetch(API_LIST_URL, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'apikey': SUPABASE_KEY,
+                        'Authorization': `Bearer ${SUPABASE_KEY}`
+                    },
+                    body: JSON.stringify({ prefix: "", limit: 100, sortBy: { column: 'name', order: 'asc' } })
+                });
+                
+                const files = await response.json();
+                const cacheBuster = new Date().getTime(); 
+
+                if (files.error || !Array.isArray(files)) {
+                    botGrid.innerHTML = `<div class="col-span-full text-center font-pixel text-xs text-zinc-800 p-6">❌ ERROR</div>`;
+                    return;
+                }
+
+                const imgFiles = files.filter(file => file.name && file.name.endsWith('.jpg'));
+
+                if (imgFiles.length === 0) {
+                    botGrid.innerHTML = `<div id="loading-text" class="col-span-full text-center font-pixel text-xs text-zinc-700 p-6">⚠️ NO BOT FILES FOUND IN STORAGE</div>`;
+                    return;
+                }
+
+                const currentFileBotIds = imgFiles.map(file => file.name.replace('.jpg', ''));
+
+                document.querySelectorAll('.bot-card').forEach(card => {
+                    const cardBotId = card.id.replace('card-', '');
+                    if (!currentFileBotIds.includes(cardBotId)) {
+                        card.remove();
+                        if (currentOpenBotId === cardBotId) closePopup();
+                    }
+                });
+
+                const savedOrder = JSON.parse(localStorage.getItem('dolphin_bot_order_dynamic') || "[]");
+                let orderedBotIds = savedOrder.filter(id => currentFileBotIds.includes(id));
+                currentFileBotIds.forEach(id => {
+                    if (!orderedBotIds.includes(id)) orderedBotIds.push(id);
+                });
+
+                orderedBotIds.forEach(botId => {
+                    const botName = botId.toUpperCase();
+                    const finalImgSrc = `${PUBLIC_IMG_URL}/${botId}.jpg?t=${cacheBuster}`;
+                    const existingCard = document.getElementById(`card-${botId}`);
+                    
+                    if (existingCard) {
+                        const img = existingCard.querySelector('.bot-img');
+                        if (img) img.src = finalImgSrc;
+                    } else {
+                        const loadingText = document.getElementById('loading-text');
+                        if (loadingText) loadingText.remove();
+
+                        const cardHTML = `
+                            <div id="card-${botId}" class="bot-card bg-black rounded-sm pixel-border p-4 flex flex-col justify-between cursor-grab active:cursor-grabbing transition-shadow duration-200 w-full relative">
+                                <div class="flex justify-between items-center mb-3 border-b-2 border-zinc-900 pb-2">
+                                    <span class="font-pixel text-[11px] text-zinc-300 text-glow pointer-events-none">▶ ${botName}</span>
+                                    <button onclick="dismissBot('${botId}')" class="btn-dismiss font-pixel text-[10px] text-zinc-600 hover:text-zinc-200 bg-zinc-950 hover:bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800 cursor-pointer transition-colors z-10">X</button>
+                                </div>
+                                <div onclick="openPopup('${botId}')" class="img-clickable img-container border border-zinc-900 rounded-sm overflow-hidden cursor-zoom-in group">
+                                    <img id="img-${botId}" src="${finalImgSrc}" class="bot-img group-hover:scale-[1.01] transition-transform duration-200 pointer-events-none" alt="LOADING...">
+                                </div>
+                            </div>
+                        `;
+                        botGrid.insertAdjacentHTML('beforeend', cardHTML);
+                    }
+                });
+
+                if (currentOpenBotId) {
+                    modalImg.src = `${PUBLIC_IMG_URL}/${currentOpenBotId}.jpg?t=${cacheBuster}`;
+                }
+
+                const savedCols = localStorage.getItem('dolphin_grid_cols');
+                changeGrid(savedCols ? parseInt(savedCols) : 3);
+
+                const now = new Date();
+                document.getElementById('sync-time').innerText = now.toTimeString().split(' ')[0];
+
+            } catch (error) {
+                botGrid.innerHTML = `<div class="col-span-full text-center font-pixel text-xs text-zinc-800 p-6">❌ CONNECTION ERROR</div>`;
+            }
+        }
+    </script>
+</body>
+</html>
