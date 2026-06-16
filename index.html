@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>🐬 DOLPHIN MONITORING 🐬</title>
+    <title>🐬 DOLPHIN MONITOR</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
@@ -13,11 +13,11 @@
     <style>
         .font-pixel { font-family: 'Press Start 2P', cursive; }
         body { font-family: 'Chakra Petch', sans-serif; background-color: #000000; }
-        .pixel-border { border: 4px solid #334155; box-shadow: 0 0 10px rgba(51, 65, 85, 0.1); }
+        .pixel-border { border: 4px solid #334155; }
         .text-glow { text-shadow: 0 0 6px rgba(255, 255, 255, 0.15); }
         .sortable-ghost { opacity: 0.2; transform: scale(0.95); }
         .sortable-chosen { cursor: grabbing !important; }
-        
+
         .img-container {
             position: relative;
             width: 100%;
@@ -44,11 +44,36 @@
             height: 100%;
             object-fit: contain;
         }
+
+        /* เมนู Setting แบบสไลด์ซ่อนข้างจอ */
+        .side-setting {
+            position: fixed;
+            right: -160px;
+            top: 20%;
+            z-index: 50;
+            display: flex;
+            align-items: flex-start;
+            transition: right 0.2s ease-in-out;
+        }
+        .side-setting:hover, .side-setting:focus-within {
+            right: 0;
+        }
+        .setting-trigger {
+            background-color: #18181b;
+            border: 2px solid #3f3f46;
+            border-right: none;
+            color: #d4d4d8;
+            padding: 10px 6px;
+            cursor: pointer;
+            writing-mode: vertical-lr;
+            text-orientation: mixed;
+            border-top-left-radius: 4px;
+            border-bottom-left-radius: 4px;
+        }
     </style>
 </head>
 <body class="text-zinc-400 min-h-screen p-4 md:p-8 select-none">
 
-    <!-- ================= [ 1. หน้าจอเกมโง่ๆ บังหน้า ] ================= -->
     <div id="fake-game-screen" class="fixed inset-0 bg-black z-40 flex flex-col items-center justify-center p-6 text-center touch-none">
         <div class="max-w-md w-full border-4 border-dashed border-zinc-800 p-8 rounded-sm bg-black">
             
@@ -58,49 +83,42 @@
             
             <p class="text-zinc-600 font-mono text-xs mb-8">TAP THE DOLPHIN TO EARN POINT</p>
             
-            <!-- ปุ่มกดเล่นเกมโง่ๆ -->
             <div onclick="playFakeGame()" class="w-32 h-32 my-6 mx-auto bg-zinc-900 border-4 border-zinc-700 hover:border-zinc-500 rounded-full flex items-center justify-center text-4xl cursor-pointer active:scale-95 transition-all">
                 🐬
             </div>
 
-            <!-- จุดซ่อนเร้นความลับ: แตะ/คลิกที่กรอบ SCORE ตรงนี้ 7 ครั้ง -->
             <div onclick="clickSecretScore()" class="font-pixel text-[12px] text-zinc-400 mt-6 py-2 cursor-default bg-zinc-950/40 rounded border border-zinc-900 max-w-[200px] mx-auto active:bg-zinc-900/20">
                 SCORE: <span id="game-score" class="text-zinc-200 pointer-events-none">0</span>
             </div>
 
             <p class="text-[10px] text-zinc-700 font-mono mt-8 pointer-events-none">
-                ระบบเซิร์ฟเวอร์มินิเกม v1.0.8<br>
+                ระบบเซิร์ฟเวอร์มินิเกม v1.1.2<br>
                 (คะแนนจะถูกบันทึกลงสู่อุปกรณ์ของคุณโดยอัตโนมัติ)
             </p>
         </div>
     </div>
 
 
-    <!-- ================= [ 2. หน้าจอมอนิเตอร์จริง (ซ่อนไว้ก่อน) ] ================= -->
     <div id="real-monitor-content" class="hidden">
         
-        <header class="relative text-center mb-6 max-w-5xl mx-auto border-4 border-dashed border-zinc-800 p-6 rounded-sm bg-black">
-            <!-- ปุ่มเปิด/ปิดเมนูตั้งค่า ซ่อนไว้มุมขวาบน -->
-            <button onclick="toggleSettingPanel()" class="absolute top-3 right-3 font-pixel text-[10px] bg-zinc-900 border border-zinc-700 hover:bg-zinc-800 text-zinc-300 px-2 py-1.5 rounded cursor-pointer transition-colors">
-                ⚙️ SETTING
-            </button>
-
-            <h1 class="font-pixel text-zinc-200 text-lg md:text-2xl mb-3 animate-pulse text-glow">🐬 DOLPHIN MONITORING 🐬</h1>
-            <p class="text-xs font-pixel tracking-widest text-zinc-600 mb-2">DYNAMIC AUTO-DETECT MONITOR SYSTEM</p>
-            
-            <div id="setting-panel" class="hidden mt-4 flex flex-col items-center justify-center gap-3 border-t border-zinc-900 pt-4">
-                <span class="font-pixel text-[10px] text-zinc-500">COLUMNS SIZE:</span>
-                <div class="flex bg-zinc-950 p-1 rounded border border-zinc-800 gap-1">
-                    <button onclick="changeGrid(1)" id="btn-cols-1" class="font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-900 text-zinc-500">1</button>
-                    <button onclick="changeGrid(2)" id="btn-cols-2" class="font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-900 text-zinc-500">2</button>
-                    <button onclick="changeGrid(3)" id="btn-cols-3" class="font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-900 text-zinc-500">3</button>
-                    <button onclick="changeGrid(4)" id="btn-cols-4" class="font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-900 text-zinc-500">4</button>
-                    <button onclick="changeGrid(5)" id="btn-cols-5" class="font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-900 text-zinc-500">5</button>
+        <div class="side-setting">
+            <div class="setting-trigger font-pixel text-[9px] tracking-widest">⚙️ SETTING</div>
+            <div class="bg-zinc-900 p-3 border-2 border-zinc-700 flex flex-col gap-2 items-center w-[160px] shadow-2xl">
+                <span class="font-pixel text-[9px] text-zinc-400">COLS SIZE</span>
+                <div class="flex flex-col bg-black p-1 rounded border border-zinc-800 gap-1 w-full text-center">
+                    <button onclick="changeGrid(1)" id="btn-cols-1" class="font-pixel text-[10px] py-2 rounded cursor-pointer bg-zinc-900 text-zinc-500">1</button>
+                    <button onclick="changeGrid(2)" id="btn-cols-2" class="font-pixel text-[10px] py-2 rounded cursor-pointer bg-zinc-900 text-zinc-500">2</button>
+                    <button onclick="changeGrid(3)" id="btn-cols-3" class="font-pixel text-[10px] py-2 rounded cursor-pointer bg-zinc-900 text-zinc-500">3</button>
+                    <button onclick="changeGrid(4)" id="btn-cols-4" class="font-pixel text-[10px] py-2 rounded cursor-pointer bg-zinc-900 text-zinc-500">4</button>
+                    <button onclick="changeGrid(5)" id="btn-cols-5" class="font-pixel text-[10px] py-2 rounded cursor-pointer bg-zinc-900 text-zinc-500">5</button>
                 </div>
             </div>
+        </div>
+
+        <header class="max-w-5xl mx-auto border-4 border-dashed border-zinc-800 p-6 rounded-sm bg-black text-center mb-6">
+            <h1 class="font-pixel text-zinc-200 text-lg md:text-2xl text-glow">🐬 DOLPHIN MONITOR</h1>
         </header>
         
-        <!-- แก้คลาสจุดนี้: ถอดตัวคั่น md: ออกเพื่อให้การคุมคอลัมน์ให้อิสระทุกขนาดหน้าจอ -->
         <main id="bot-grid" class="grid gap-6 max-w-7xl mx-auto">
             <div id="loading-text" class="col-span-full text-center font-pixel text-xs text-zinc-700 p-10 animate-bounce">SCANNING LIVE BOTS IN STORAGE...</div>
         </main>
@@ -114,7 +132,6 @@
                 <div id="modal-zoom-frame" class="w-full bg-black rounded-sm aspect-video zoom-frame">
                     <img id="modal-img" src="" class="bot-img" alt="LIVE PREVIEW...">
                 </div>
-                <p class="text-center text-zinc-600 text-[10px] font-mono mt-1 pointer-events-none">ชี้ที่รูปเพื่อขยาย (Move mouse to zoom x2)</p>
             </div>
         </div>
 
@@ -123,7 +140,6 @@
         </footer>
     </div>
 
-    <!-- ================= [ 3. สคริปต์ควบคุมระบบทั้งหมด ] ================= -->
     <script>
         // --- 🎮 ระบบความปลอดภัยล็อก 2 ชั้น + จำอุปกรณ์ถาวร 🎮 ---
         let fakeScore = 0;
@@ -147,7 +163,6 @@
                 secretClickCount = 0; 
                 
                 const passwordInput = prompt("ENTER SECURITY CODE TO ACCESS SYSTEM:");
-                
                 if (passwordInput === "Chandelier") {
                     localStorage.setItem('dolphin_authorized_access', 'true');
                     unlockRealMonitor(); 
@@ -163,10 +178,9 @@
             document.getElementById('real-monitor-content').classList.remove('hidden'); 
             
             scanAndRefreshDashboard();
-            setInterval(scanAndRefreshDashboard, 5000);
+            setInterval(scanAndRefreshDashboard, 5000); // ดึงข้อมูลและอัปเดตรูปทุกๆ 5 วินาทีตรงๆ ตรงไปตรงมา
         }
 
-        // ตรวจสอบเครื่องผู้ใช้งานตั้งแต่เริ่มต้นโหลดเว็บ
         window.addEventListener('DOMContentLoaded', () => {
             const isAuthorized = localStorage.getItem('dolphin_authorized_access');
             if (isAuthorized === 'true') {
@@ -189,31 +203,20 @@
         const modalZoomFrame = document.getElementById('modal-zoom-frame');
         const modalImg = document.getElementById('modal-img');
         const modalTitle = document.getElementById('modal-title');
-        const settingPanel = document.getElementById('setting-panel');
         
         let currentOpenBotId = null; 
 
-        function toggleSettingPanel() {
-            settingPanel.classList.toggle('hidden');
-        }
-
-        // แก้ไขฟังก์ชันควบคุม Grid: บังคับคอลัมน์ตรงๆ ไม่ขึ้นกับเบราว์เซอร์สเกล
         function changeGrid(cols) {
             localStorage.setItem('dolphin_grid_cols', cols);
-            
-            // ล้างคลาสกริดคอลัมน์เก่าออกทั้งหมด
             botGrid.className = "grid gap-6 max-w-7xl mx-auto";
-            
-            // ใส่คลาสกริดใหม่โดยไม่มีตัวคั่นขนาดจอ (เช่น md:) เพื่อให้ล็อกจอบังคับ 2 คอลัมน์ทันที
             botGrid.classList.add(`grid-cols-${cols}`);
             
-            // สลับปุ่มสถานะสีไฮไลท์
             for (let i = 1; i <= 5; i++) {
                 const btn = document.getElementById(`btn-cols-${i}`);
                 if (btn) {
                     btn.className = (i === cols) 
-                        ? "font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-zinc-700 text-zinc-100 shadow-[0_0_8px_rgba(255,255,255,0.05)]"
-                        : "font-pixel text-[10px] px-3 py-1.5 rounded transition-all cursor-pointer bg-black border border-zinc-800 text-zinc-500";
+                        ? "font-pixel text-[10px] py-2 rounded cursor-pointer bg-zinc-700 text-zinc-100 shadow-[0_0_8px_rgba(255,255,255,0.05)] w-full"
+                        : "font-pixel text-[10px] py-2 rounded cursor-pointer bg-black border border-zinc-800 text-zinc-500 w-full";
                 }
             }
         }
@@ -350,7 +353,7 @@
                         if (loadingText) loadingText.remove();
 
                         const cardHTML = `
-                            <div id="card-${botId}" class="bot-card bg-black rounded-sm pixel-border p-4 flex flex-col justify-between cursor-grab active:cursor-grabbing transition-shadow duration-200 w-full relative">
+                            <div id="card-${botId}" class="bot-card bg-black rounded-sm pixel-border p-4 flex flex-col justify-between cursor-grab active:cursor-grabbing duration-200 w-full relative">
                                 <div class="flex justify-between items-center mb-3 border-b-2 border-zinc-900 pb-2">
                                     <span class="font-pixel text-[11px] text-zinc-300 text-glow pointer-events-none">▶ ${botName}</span>
                                     <button onclick="dismissBot('${botId}')" class="btn-dismiss font-pixel text-[10px] text-zinc-600 hover:text-zinc-200 bg-zinc-950 hover:bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800 cursor-pointer transition-colors z-10">X</button>
@@ -368,7 +371,6 @@
                     modalImg.src = `${PUBLIC_IMG_URL}/${currentOpenBotId}.jpg?t=${cacheBuster}`;
                 }
 
-                // ตรงนี้เปลี่ยนค่าเริ่มต้นเป็นเลข 2 (หากผู้ใช้ไม่เคยเซฟค่าคอลัมน์ไว้ในเครื่อง มันจะรัน 2 คอลัมน์ให้ทันทีที่สเกล 100%)
                 const savedCols = localStorage.getItem('dolphin_grid_cols');
                 changeGrid(savedCols ? parseInt(savedCols) : 2);
 
